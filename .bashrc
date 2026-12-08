@@ -12,15 +12,14 @@ source ~/common-settings/.git-prompt.sh
 
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
-# HISTCONTROL=ignoreboth
 HISTCONTROL=ignoreboth:erasedups
 
 # append to the history file, don't overwrite it
 shopt -s histappend
 
 # for setting history length see HISTSIZE and HISTFILESIZE in bash(1)
-HISTSIZE=1000
-HISTFILESIZE=2000
+HISTSIZE=2000
+HISTFILESIZE=4000
 
 # check the window size after each command and, if necessary,
 # update the values of LINES and COLUMNS.
@@ -53,12 +52,12 @@ esac
 
 if [ -n "$force_color_prompt" ]; then
     if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
-        # We have color support; assume it's compliant with Ecma-48
-        # (ISO/IEC-6429). (Lack of such support is extremely rare, and such
-        # a case would tend to support setf rather than setaf.)
-        color_prompt=yes
+	# We have color support; assume it's compliant with Ecma-48
+	# (ISO/IEC-6429). (Lack of such support is extremely rare, and such
+	# a case would tend to support setf rather than setaf.)
+	color_prompt=yes
     else
-        color_prompt=
+	color_prompt=
     fi
 fi
 
@@ -78,7 +77,7 @@ MAGENTA_PS='\[\e[0;35m\]'
 CYAN_PS='\[\e[1;36m\]'
 DECOLOR_PS='\[\e[0m\]'
 # Set default PS1 to 'user@host:folder> ', edit this to your own liking
-PS1="$CYAN_PS"'\t'"$DECOLOR_PS"'|'"$GREEN_PS"'\u'"$DECOLOR_PS"':'"$CYAN_PS"'\w> '"$DECOLOR_PS"
+PS1="$CYAN_PS"'\t'"$DECOLOR_PS"'|'"$YELLOW_PS"WSL"$DECOLOR_PS"'|'"$GREEN_PS"'\u'"$DECOLOR_PS"':'"$CYAN_PS"'\w> '"$DECOLOR_PS"
 # Add active git branch to PS1, argument to __git_ps1 is formatting (you can change color etc)
 # PS1='$(__my_git_ps1 "\[\e[0;33m\]%s\[\e[0m\]|")'"$PS1"
 GIT_PS1_SHOWDIRTYSTATE=yes
@@ -154,6 +153,9 @@ alias gd='mydeltagitdiff'
 alias gds='mydeltagitdiff --staged'
 alias gdo='mydeltagitdiff origin/$(git branch --show-current)'
 
+alias gdo-files='git --no-pager diff --name-only origin/$(git branch --show-current)'
+alias gdo-status='git --no-pager diff --name-status origin/$(git branch --show-current)'
+
 export DELTA_PAGER="less"
 
 mydeltagitdiff() {
@@ -193,33 +195,35 @@ _fzf_setup_completion path code
 source ~/common-settings/git_fuzzy.sh
 
 export PATH=/home/andreas/.cargo/bin:$PATH
+export PATH=/home/andreas/.local/bin:$PATH
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
-
-# alias python3='python3.12'
-
-# Enable direnv, needs to be late in the bashrc
-# eval "$(direnv hook bash)"
-
-# Add prompt command so that CWD is set. This makes it possible to use "duplicate" and get same directory
-# PROMPT_COMMAND=${PROMPT_COMMAND:+"$PROMPT_COMMAND; "}'printf "\e]9;9;%s\e\\" "`cygpath -w "$PWD" -C ANSI`"'
-# PROMPT_COMMAND=${PROMPT_COMMAND:+"$PROMPT_COMMAND; "}'echo "`cygpath -w "$PWD" -C ANSI`"'
-
-
-# my_prompt() {
-#   echo -en '\e]9;9;"'
-#   cygpath -w "$PWD" | tr -d '\n'
-#   echo -en '"\x07'
-# }
-
-# export PROMPT_COMMAND=my_prompt
-
-
-# PROMPT_COMMAND=${PROMPT_COMMAND:+"$PROMPT_COMMAND; "}'printf "\e]9;9;%s\e\\" "$(cygpath -w "$PWD")"'
-
-
 # After each command, append to the history file and reread it
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -c; history -r"
+
+# Enable GPG signing
+export GPG_TTY=$(tty)
+
+## Do more stuff for FZF?
+## [ -f ~/.fzf.bash ] && source ~/.fzf.bash
+
+# To get all the SSH keys loaded
+eval "$(keychain --eval --quiet id_ed25519 id_ed25519_kiosk id_rsa_consid)"
+
+
+ncs-env() {
+    echo "Using NCS v3.4.2"
+    PS1='*NCS*|'"$PS1"
+    eval "$(nrfutil sdk-manager toolchain env --as-script sh --ncs-version v3.4.2)";
+    source ~/work/ncs/sdk-install/v3.4.2/zephyr/zephyr-env.sh
+}
+
+# # nRF Connect SDK v3.4.2
+# eval "$(nrfutil sdk-manager toolchain env --as-script sh --ncs-version v3.4.2)"
+# source ~/ncs/v3.4.2/zephyr/zephyr-env.sh
+
+
+export PATH="$HOME/opt/rl78-elf/bin:$PATH"

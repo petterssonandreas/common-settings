@@ -1,3 +1,7 @@
+[user]
+    email = andreaspettersson95@gmail.com
+    name = Andreas Pettersson
+
 [core]
     editor = code --wait
     autocrlf = input
@@ -50,10 +54,6 @@
     line-numbers = true
     line-numbers-left-format = "{nm:>4}┊"
     line-numbers-right-format = "{np:>4}│"
-
-[user]
-    name = Andreas Pettersson
-    email = andreaspettersson95@gmail.com
 
 [credential]
     helper = /usr/share/doc/git/contrib/credential/libsecret/git-credential-libsecret
