@@ -1,9 +1,15 @@
 {{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
 {{- $email := .privateEmail -}}
 {{- if and (eq .defaultIdentity "work") .workEmail }}{{ $email = .workEmail }}{{ end -}}
+{{- $strict := dig "strictIdentity" false . -}}
 [user]
     name = {{ .name }}
+{{- if $strict }}
+    # Strict: no global email, choose per repo with `git use-work` / `git use-private`
+    useConfigOnly = true
+{{- else }}
     email = {{ $email }}
+{{- end }}
 
 [core]
 {{- if or (ne .chezmoi.os "linux") $wsl (lookPath "code") }}
@@ -40,6 +46,14 @@
     do = "!git diff origin/\"$(git branch --show-current)\""
     unstage = restore --staged
     upstreampush = "!git push --set-upstream origin \"$(git branch --show-current)\""
+    # Identity: which email is used here, and from where (see also ~/bin/git-identity)
+    whoami = "!git config --show-origin user.name; git config --show-origin user.email || echo 'user.email is not set'"
+{{- if .privateEmail }}
+    use-private = "!git config user.email '{{ .privateEmail }}' && git whoami"
+{{- end }}
+{{- if .workEmail }}
+    use-work = "!git config user.email '{{ .workEmail }}' && git whoami"
+{{- end }}
     lg = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr,%an)%Creset' --abbrev-commit --date=relative
 
 [delta "decorations"]
@@ -85,4 +99,13 @@
 
 [interactive]
     diffFilter = delta --color-only
+{{- end }}
+{{- if and .workEmail .workRemotePattern }}
+
+# Work email in repos with a remote on the work git server (SSH and HTTPS).
+# Last in the file so it overrides [user] above.
+[includeIf "hasconfig:remote.*.url:*{{ .workRemotePattern }}*/**"]
+    path = ~/.config/git/identity-work
+[includeIf "hasconfig:remote.*.url:https://**{{ .workRemotePattern }}/**"]
+    path = ~/.config/git/identity-work
 {{- end }}

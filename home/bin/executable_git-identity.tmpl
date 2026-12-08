@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# List git repos under a directory with remote and email, and flag repos whose
+# email does not match the remote. Work repos (remote matching the work git
+# server) must use the work email; other repos may use either known email.
+#
+#   git-identity [--fix] [--depth N] [dir]     (dir defaults to ~/work)
+#
+# --fix sets user.email locally in flagged repos. Old commits are not changed.
+set -euo pipefail
+
+private_email={{ .privateEmail | quote }}
+work_email={{ .workEmail | quote }}
+work_pattern={{ .workRemotePattern | quote }}
+default_identity={{ .defaultIdentity | quote }}
+
+fix=no
+depth=3
+dir="$HOME/work"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --fix) fix=yes ;;
+        --depth) depth="$2"; shift ;;
+        -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) dir="$1" ;;
+    esac
+    shift
+done
+
+default_email="$private_email"
+if [ "$default_identity" = work ] && [ -n "$work_email" ]; then
+    default_email="$work_email"
+fi
+
+flagged=0
+printf '%-6s %-5s %-6s %-35s %s\n' STATUS KIND FROM EMAIL REPO
+while IFS= read -r gitdir; do
+    repo=$(dirname "$gitdir")
+    git -C "$repo" rev-parse --git-dir > /dev/null 2>&1 || continue
+
+    kind=other
+    if [ -n "$work_pattern" ] && git -C "$repo" remote -v | grep -qF "$work_pattern"; then
+        kind=work
+    fi
+
+    email=$(git -C "$repo" config user.email || true)
+    from=global
+    git -C "$repo" config --local user.email > /dev/null && from=local
+
+    status=ok
+    expected=""
+    if [ "$kind" = work ]; then
+        if [ -n "$work_email" ] && [ "$email" != "$work_email" ]; then
+            status=WRONG; expected="$work_email"
+        fi
+    elif [ -z "$email" ] || { [ "$email" != "$private_email" ] && [ "$email" != "$work_email" ]; }; then
+        status=WRONG; expected="$default_email"
+    fi
+
+    note=""
+    if [ "$kind" = work ] && [ -n "$private_email" ]; then
+        n=$(git -C "$repo" log --format=%ae HEAD 2> /dev/null | grep -cxF "$private_email" || true)
+        [ "$n" -gt 0 ] && note=" ($n commits with private email)"
+    fi
+
+    printf '%-6s %-5s %-6s %-35s %s%s\n' "$status" "$kind" "$from" "${email:-(none)}" "${repo/#$HOME/\~}" "$note"
+
+    if [ "$status" = WRONG ]; then
+        flagged=$((flagged + 1))
+        if [ "$fix" = yes ] && [ -n "$expected" ]; then
+            git -C "$repo" config user.email "$expected"
+            echo "       -> set user.email = $expected"
+        fi
+    fi
+done < <(find "$dir" -maxdepth "$depth" -name .git -prune -print 2> /dev/null | sort)
+
+if [ "$flagged" -gt 0 ] && [ "$fix" = no ]; then
+    echo "$flagged repo(s) flagged. Run with --fix to set the email locally."
+fi

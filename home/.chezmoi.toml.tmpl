@@ -5,6 +5,7 @@
 {{- $workEmail := promptStringOnce . "workEmail" "Work email (empty on a private computer)" "" -}}
 {{- $workRemotePattern := promptStringOnce . "workRemotePattern" "Work git server, e.g. dev.azure.com (empty = none)" "" -}}
 {{- $defaultIdentity := promptChoiceOnce . "defaultIdentity" "Default git identity on this computer" (list "private" "work") "private" -}}
+{{- $strictIdentity := promptBoolOnce . "strictIdentity" "Strict git identity (no global email; choose per repo)" false -}}
 {{- $sshKeys := promptStringOnce . "sshKeys" "SSH keys for keychain, space separated (empty = no keychain)" "id_ed25519" -}}
 {{- $ncsVersion := promptStringOnce . "ncsVersion" "NCS version for ncs-env, e.g. v3.4.2 (empty = no ncs-env)" "" -}}
 
@@ -16,5 +17,6 @@ sourceDir = {{ .chezmoi.sourceDir | quote }}
     workEmail = {{ $workEmail | quote }}
     workRemotePattern = {{ $workRemotePattern | quote }}
     defaultIdentity = {{ $defaultIdentity | quote }}
+    strictIdentity = {{ $strictIdentity }}
     sshKeys = {{ $sshKeys | quote }}
     ncsVersion = {{ $ncsVersion | quote }}

@@ -8,3 +8,6 @@ bin
 {{ if ne .chezmoi.os "windows" }}
 .wslconfig
 {{ end }}
+{{ if not (and .workEmail .workRemotePattern) }}
+.config/git/identity-work
+{{ end }}
