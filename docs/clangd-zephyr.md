@@ -1,140 +1,97 @@
-When using VS Code, the standard C/C++ extension has some problems finding all includes, and going to the correct definition and such.
+# clangd with Zephyr / nRF Connect SDK in VS Code
 
-Instead, [clangd](https://clangd.llvm.org/) can be used as a language server.
+The standard C/C++ extension in VS Code has trouble finding all includes and going to the right
+definition in Zephyr projects. [clangd](https://clangd.llvm.org/) works much better, using the
+`compile_commands.json` from the build.
 
-## Installing clang and clangd
+## Install clangd
 
-First, install `clang` and `clangd`, preferably a very recent version (here eg. version 12):
+**Linux / WSL**: `sudo apt install clangd`. Ubuntu's own version is fine. For the latest, use the
+packages from [apt.llvm.org](https://apt.llvm.org/), which install a `clangd-<version>` binary; point
+`clangd.path` at it, or link it as `clangd`. Check with `clangd --version`.
 
-```shell
-sudo apt install clang-12 clangd-12
+**Windows**: `winget install LLVM.LLVM`, or let the VS Code extension download clangd when it asks.
+
+## Get NCS and its toolchain
+
+Install the nRF Connect SDK with nrfutil:
+
+```sh
+nrfutil install sdk-manager
+nrfutil sdk-manager config install-dir set ~/work/ncs/sdk-install   # optional, default is ~/ncs
+nrfutil sdk-manager search
+nrfutil sdk-manager install v3.4.2
 ```
 
-### Optional: Update alternatives
+With `ncsVersion` set at `chezmoi init`, `ncs-env` in a shell sets up the toolchain and Zephyr environment
+for that version (it runs `nrfutil sdk-manager toolchain env` and sources `zephyr-env.sh`).
 
-Then, update alternatives so that we get the correct links (eg. so that `clang` points to `clang-12`). You can use the following bash code:
+The compilers end up in the toolchain directory, under `opt/zephyr-sdk/gnu/arm-zephyr-eabi/bin/`. To see
+the exact path: `nrfutil sdk-manager toolchain env --as-script sh --ncs-version v3.4.2 | grep PATH`.
 
-```shell
-#!/usr/bin/env bash
+## Get compile commands from the build
 
-function register_clang_version {
-    local version=$1
-    local priority=$2
+Make west / CMake write `compile_commands.json`. From inside the west workspace:
 
-    update-alternatives \
-        --verbose \
-        --install /usr/bin/llvm-config       llvm-config      /usr/bin/llvm-config-${version} ${priority} \
-        --slave   /usr/bin/llvm-ar           llvm-ar          /usr/bin/llvm-ar-${version} \
-        --slave   /usr/bin/llvm-as           llvm-as          /usr/bin/llvm-as-${version} \
-        --slave   /usr/bin/llvm-bcanalyzer   llvm-bcanalyzer  /usr/bin/llvm-bcanalyzer-${version} \
-        --slave   /usr/bin/llvm-cov          llvm-cov         /usr/bin/llvm-cov-${version} \
-        --slave   /usr/bin/llvm-diff         llvm-diff        /usr/bin/llvm-diff-${version} \
-        --slave   /usr/bin/llvm-dis          llvm-dis         /usr/bin/llvm-dis-${version} \
-        --slave   /usr/bin/llvm-dwarfdump    llvm-dwarfdump   /usr/bin/llvm-dwarfdump-${version} \
-        --slave   /usr/bin/llvm-extract      llvm-extract     /usr/bin/llvm-extract-${version} \
-        --slave   /usr/bin/llvm-link         llvm-link        /usr/bin/llvm-link-${version} \
-        --slave   /usr/bin/llvm-mc           llvm-mc          /usr/bin/llvm-mc-${version} \
-        --slave   /usr/bin/llvm-nm           llvm-nm          /usr/bin/llvm-nm-${version} \
-        --slave   /usr/bin/llvm-objdump      llvm-objdump     /usr/bin/llvm-objdump-${version} \
-        --slave   /usr/bin/llvm-ranlib       llvm-ranlib      /usr/bin/llvm-ranlib-${version} \
-        --slave   /usr/bin/llvm-readobj      llvm-readobj     /usr/bin/llvm-readobj-${version} \
-        --slave   /usr/bin/llvm-rtdyld       llvm-rtdyld      /usr/bin/llvm-rtdyld-${version} \
-        --slave   /usr/bin/llvm-size         llvm-size        /usr/bin/llvm-size-${version} \
-        --slave   /usr/bin/llvm-stress       llvm-stress      /usr/bin/llvm-stress-${version} \
-        --slave   /usr/bin/llvm-symbolizer   llvm-symbolizer  /usr/bin/llvm-symbolizer-${version} \
-        --slave   /usr/bin/llvm-tblgen       llvm-tblgen      /usr/bin/llvm-tblgen-${version} \
-        --slave   /usr/bin/llvm-objcopy      llvm-objcopy     /usr/bin/llvm-objcopy-${version} \
-        --slave   /usr/bin/llvm-strip	     llvm-strip       /usr/bin/llvm-strip-${version}
-
-    update-alternatives \
-        --verbose \
-        --install /usr/bin/clang                 clang                 /usr/bin/clang-${version} ${priority} \
-        --slave   /usr/bin/clang++               clang++               /usr/bin/clang++-${version}  \
-        --slave   /usr/bin/clangd                clangd                /usr/bin/clangd-${version}  \
-        --slave   /usr/bin/asan_symbolize        asan_symbolize        /usr/bin/asan_symbolize-${version} \
-        --slave   /usr/bin/clang-cpp             clang-cpp             /usr/bin/clang-cpp-${version} \
-        --slave   /usr/bin/clang-check           clang-check           /usr/bin/clang-check-${version} \
-        --slave   /usr/bin/clang-cl              clang-cl              /usr/bin/clang-cl-${version} \
-        --slave   /usr/bin/ld.lld		 ld.lld		       /usr/bin/ld.lld-${version} \
-        --slave   /usr/bin/lld		         lld	               /usr/bin/lld-${version} \
-        --slave   /usr/bin/lld-link		 lld-link	       /usr/bin/lld-link-${version} \
-        --slave   /usr/bin/clang-format          clang-format          /usr/bin/clang-format-${version} \
-        --slave   /usr/bin/clang-format-diff     clang-format-diff     /usr/bin/clang-format-diff-${version} \
-        --slave   /usr/bin/clang-include-fixer   clang-include-fixer   /usr/bin/clang-include-fixer-${version} \
-        --slave   /usr/bin/clang-offload-bundler clang-offload-bundler /usr/bin/clang-offload-bundler-${version} \
-        --slave   /usr/bin/clang-query           clang-query           /usr/bin/clang-query-${version} \
-        --slave   /usr/bin/clang-rename          clang-rename          /usr/bin/clang-rename-${version} \
-        --slave   /usr/bin/clang-reorder-fields  clang-reorder-fields  /usr/bin/clang-reorder-fields-${version} \
-        --slave   /usr/bin/clang-tidy            clang-tidy            /usr/bin/clang-tidy-${version} \
-        --slave   /usr/bin/lldb                  lldb                  /usr/bin/lldb-${version} \
-        --slave   /usr/bin/lldb-server           lldb-server           /usr/bin/lldb-server-${version}
-}
-
-register_clang_version $1 $2
-```
-
-Place it in a file and run it:
-
-```shell
-bash ./my-update-alternatives.sh 12 1
-```
-
-Make sure `clangd --version` reports correct version.
-
-## Get compile commands from build
-
-To make west / cmake produce compile commands used by the language server, run the following from inside your project:
-
-```shell
+```sh
 west config build.cmake-args -- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ```
 
-This adds a new config to your `.west/config` file.
+This adds a config to `.west/config`. Build as usual and check that the build folder has a
+`compile_commands.json`.
 
-Then build normally, and check in your build folder that you get a file `compile_commands.json`.
-
-### Optional: Include toolchain folder in zephyr build
-
-If you are using an external toolchain, like gnuarmemb, you might get problems when including headers from it. To fix this, one can make sure the toolchain include folder is included in the build. This can be done by setting the `LIBC_INCLUDE_DIR` cmake variable, eg.:
-
-```shell
-west config build.cmake-args -- "-DLIBC_INCLUDE_DIR=~/gnuarmemb/arm-none-eabi/include -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
-```
-
-<span dir="">This will remove all errors related to eg. log calls having undefined references to error numbers.</span>
-
-### Using cmake cache instead of west config
-If you are using a file for cmake args, with `.west/config` containing `cmake-args = -C C:/some/path/my_cache.cmake`, you can use the following commands in `my_cache.cmake`:
+If you use a CMake cache file for the arguments (`.west/config` with `cmake-args = -C path/to/my_cache.cmake`),
+put this in `my_cache.cmake` instead:
 
 ```cmake
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "")
-set(LIBC_INCLUDE_DIR "C:/ncs/toolchains/v2.4.0/opt/zephyr-sdk/arm-zephyr-eabi/arm-zephyr-eabi/include" CACHE PATH "")
 ```
 
 ## Use clangd in VS Code
 
-Disable the standard C/C++ extension. Install the extension called "clangd" [(llvm-vs-code-extensions.vscode-clangd)](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd). 
+Disable the standard C/C++ extension (`ms-vscode.cpptools`) for the workspace and install
+[clangd](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd)
+(`llvm-vs-code-extensions.vscode-clangd`).
 
-By default, the clangd extension looks for the compile_commands.json in the root of the folder you have opened vscode in. Therefore, place a symlink to your compile_commands.json in the folder you open, eg. like:
+clangd looks for `compile_commands.json` in the folder opened in VS Code and its parents. Either link it
+there:
 
+```sh
+ln -s my-app/build/compile_commands.json compile_commands.json
 ```
-ln -s ​​​​​​​my-app-code/my-build-folder/compile_commands.json compile_commands.json
-```
 
-To make it work better, do the following settings to the clangd extension in VS Code:
+or point clangd at the build folder with `--compile-commands-dir=my-app/build`.
 
-- Add `--background-index` as a clangd argument
-- Add `--cross-file-rename` as a clangd argument
-- Add `--header-insertion=never`​​​​​​​ as a clangd argument
+Settings (`clangd.arguments`):
 
-**Note:** If you didn't do the update_alternatives approach above, you also need to change the clangd-path setting in the extension to point to your installed clangd, eg. `clangd-12`, or `/usr/bin/clangd-12`.
+- `--background-index`: index the whole project in the background
+- `--header-insertion=never`: no automatic `#include` on completion
+- `--query-driver=<glob>`: let clangd ask the cross compiler for its system includes (standard library
+  headers and built-in defines). Without it, headers like `<stdint.h>` or `<string.h>` may not be found.
+  The glob must match the compiler path in `compile_commands.json`:
+  - Linux / WSL, NCS toolchain: `--query-driver=**/arm-zephyr-eabi-*`
+  - Linux, Arm GNU toolchain: `--query-driver=**/arm-none-eabi-*`
+  - Windows, Zephyr SDK: `--query-driver=C:\zephyr-sdk\zephyr-sdk-*\arm-zephyr-eabi\bin\arm-zephyr-eabi-*`
+  - Windows, Arm GNU toolchain: `--query-driver=C:\arm\*\bin\arm-none-eabi-*`
 
-## Ignore unknown options
-You might get errors in each file that clang doesn't recognize some compile flags. We can remove them by adding the following:
+  Several globs can be given comma-separated.
 
-```
+`--cross-file-rename` is gone from clangd: renaming across files is always on now, so remove that argument
+from old settings.
+
+## Ignore unknown compiler flags
+
+clangd may report that it does not know some GCC flags. Remove them in clangd's config file:
+
+```yaml
 CompileFlags:
   Remove: [-mfp16-format=ieee, -fno-reorder-functions]
 ```
 
-into a file called `config.yaml` in the clangd folder. On Windows, this folder is most likely `C:\Users\MyUser\AppData\Local\clangd\`. Check https://clangd.llvm.org/config for more information.
+The file is `config.yaml` in clangd's user config folder:
+
+- Linux / WSL: `~/.config/clangd/config.yaml`
+- Windows: `%LOCALAPPDATA%\clangd\config.yaml`
+
+A `.clangd` file in the project root with the same content works too, for one project only.
+See <https://clangd.llvm.org/config> for more.
