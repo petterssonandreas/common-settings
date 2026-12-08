@@ -8,6 +8,8 @@
 {{- $sshKeys := promptStringOnce . "sshKeys" "SSH keys for keychain, space separated (empty = no keychain)" "id_ed25519" -}}
 {{- $ncsVersion := promptStringOnce . "ncsVersion" "NCS version for ncs-env, e.g. v3.4.2 (empty = no ncs-env)" "" -}}
 
+sourceDir = {{ .chezmoi.sourceDir | quote }}
+
 [data]
     name = {{ $name | quote }}
     privateEmail = {{ $privateEmail | quote }}
