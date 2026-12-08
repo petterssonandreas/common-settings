@@ -1,0 +1,6 @@
+{{- $src := joinPath .chezmoi.workingTree "windows/winget.json" -}}
+# Installs the common, slim program list (windows/winget.json). Runs before
+# the other scripts, so Windows Terminal and VS Code are there for them.
+# winget.json hash: {{ include $src | sha256sum }}
+winget import --import-file "{{ $src }}" --no-upgrade --ignore-unavailable `
+    --accept-package-agreements --accept-source-agreements

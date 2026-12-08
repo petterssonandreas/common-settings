@@ -11,3 +11,9 @@ bin
 {{ if not (and .workEmail .workRemotePattern) }}
 .config/git/identity-work
 {{ end }}
+{{ if ne .chezmoi.os "linux" }}
+.chezmoiscripts/linux/**
+{{ end }}
+{{ if ne .chezmoi.os "windows" }}
+.chezmoiscripts/windows/**
+{{ end }}

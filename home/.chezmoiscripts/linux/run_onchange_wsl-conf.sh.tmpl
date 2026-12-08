@@ -1,0 +1,14 @@
+{{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+{{- if $wsl -}}
+{{- $src := joinPath .chezmoi.workingTree "wsl/wsl.conf" -}}
+#!/usr/bin/env bash
+# Installs wsl/wsl.conf as /etc/wsl.conf (WSL only).
+# wsl.conf hash: {{ include $src | sha256sum }}
+set -euo pipefail
+
+src={{ $src | quote }}
+if ! cmp -s "$src" /etc/wsl.conf; then
+    sudo install -m 644 "$src" /etc/wsl.conf
+    echo "/etc/wsl.conf updated. Run 'wsl --shutdown' in Windows for it to take effect."
+fi
+{{ end -}}

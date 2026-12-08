@@ -1,0 +1,21 @@
+{{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+{{- if not $wsl -}}
+{{- $dir := joinPath .chezmoi.workingTree "linux/udev" -}}
+#!/usr/bin/env bash
+# Installs linux/udev/*.rules to /etc/udev/rules.d and adds the user to
+# dialout for serial ports (plain Linux only, not WSL).
+# Rules hashes:
+{{- range glob (joinPath $dir "*.rules") }}
+#   {{ base . }} {{ include . | sha256sum }}
+{{- end }}
+set -euo pipefail
+
+sudo install -m 644 {{ $dir | quote }}/*.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+
+if ! id -nG "$USER" | grep -qw dialout; then
+    sudo usermod -aG dialout "$USER"
+    echo "Added $USER to dialout. Log out and in again for it to take effect."
+fi
+{{ end -}}

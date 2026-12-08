@@ -45,7 +45,7 @@
     ],
     "copyFormatting": "none",
     "copyOnSelect": true,
-    "defaultProfile": "{d8e96812-b789-5068-a5ae-10b2fb53e95f}",
+    "defaultProfile": "{0490f8c3-beb5-5a27-95b9-40bdf9975509}",
     "keybindings": 
     [
         {
@@ -103,14 +103,6 @@
                 "source": "Windows.Terminal.Azure"
             },
             {
-                "bellStyle": "none",
-                "commandline": "C:\\cygwin64\\Cygwin.bat",
-                "guid": "{2c4fdc46-2d55-4bce-b8f5-fb9dd118f98a}",
-                "hidden": false,
-                "icon": "C:\\cygwin64\\Cygwin.ico",
-                "name": "Cygwin"
-            },
-            {
                 "guid": "{42dd4b23-7f8e-5fee-9800-702f84fc8e3a}",
                 "hidden": false,
                 "name": "Developer Command Prompt for VS 2022",
@@ -124,13 +116,13 @@
             },
             {
                 "guid": "{d8e96812-b789-5068-a5ae-10b2fb53e95f}",
-                "hidden": false,
+                "hidden": true,
                 "name": "Ubuntu 24.04.1 LTS",
                 "source": "CanonicalGroupLimited.Ubuntu24.04LTS_79rhkp1fndgsc"
             },
             {
                 "guid": "{51855cb2-8cce-5362-8f54-464b92b32386}",
-                "hidden": false,
+                "hidden": true,
                 "name": "Ubuntu",
                 "source": "CanonicalGroupLimited.Ubuntu_79rhkp1fndgsc"
             },

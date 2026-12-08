@@ -1,0 +1,24 @@
+{{- $code := "C:/Program Files/Microsoft VS Code/Code.exe" -}}
+# Adds "Open with VS Code" to the Explorer menu for folders and folder
+# backgrounds (windows/*.reg). The .reg files write to HKEY_CLASSES_ROOT, so
+# this asks for admin rights, and they assume VS Code in C:\Program Files.
+# Hashes:
+{{- range glob (joinPath .chezmoi.workingTree "windows/*.reg") }}
+#   {{ base . }} {{ include . | sha256sum }}
+{{- end }}
+# VS Code in Program Files: {{ if stat $code }}yes{{ else }}no{{ end }} (the script runs again when this changes)
+
+$code = "{{ $code }}"
+if (-not (Test-Path $code)) {
+    Write-Warning "VS Code is not in $code, skipping the .reg files. Install it machine-wide: winget install Microsoft.VisualStudioCode --scope machine"
+    exit 0
+}
+
+$files = @(
+{{- range $i, $f := glob (joinPath .chezmoi.workingTree "windows/*.reg") }}
+    {{- if $i }},{{ end }}
+    "{{ $f }}"
+{{- end }}
+)
+$cmd = ($files | ForEach-Object { "reg import '$_'" }) -join "; "
+Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile", "-Command", $cmd

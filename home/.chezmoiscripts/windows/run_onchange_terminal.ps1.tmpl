@@ -1,0 +1,16 @@
+{{- $src := joinPath .chezmoi.workingTree "windows/terminal-settings.json" -}}
+{{- $dir := joinPath (env "LOCALAPPDATA") "Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState" -}}
+# Copies windows/terminal-settings.json to Windows Terminal. The old file is
+# kept as settings.json.bak. Windows Terminal writes to its own file when
+# settings are changed in the UI: copy it back to the repo to keep them.
+# terminal-settings.json hash: {{ include $src | sha256sum }}
+# Windows Terminal installed: {{ if stat $dir }}yes{{ else }}no{{ end }} (the script runs again when this changes)
+
+$dir = "{{ $dir }}"
+if (-not (Test-Path $dir)) {
+    Write-Warning "Windows Terminal is not installed (or has not been started once), skipping its settings."
+    exit 0
+}
+$dst = Join-Path $dir "settings.json"
+if (Test-Path $dst) { Copy-Item $dst "$dst.bak" -Force }
+Copy-Item "{{ $src }}" $dst -Force

@@ -1,0 +1,52 @@
+{{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+#!/usr/bin/env bash
+# Slim package list for the shell setup. chezmoi runs this again when the
+# script changes. Development tools (clangd, nvm/node, nrfutil, ...) are
+# installed when needed, see README.
+set -euo pipefail
+
+packages=(git tig git-delta keychain ripgrep bash-completion curl)
+{{- if not $wsl }}
+# To build git-credential-libsecret (the credential helper on plain Linux)
+packages+=(make gcc pkg-config libsecret-1-dev libglib2.0-dev)
+{{- end }}
+
+# fzf from upstream: Ubuntu's fzf is too old for `fzf --bash` (needs >= 0.48)
+fzf_version=0.74.5
+fzf_min=0.48
+
+if command -v apt-get > /dev/null; then
+    missing=()
+    for p in "${packages[@]}"; do
+        dpkg-query -W -f='${Status}' "$p" 2> /dev/null | grep -q "ok installed" || missing+=("$p")
+    done
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo "Installing: ${missing[*]}"
+        sudo apt-get update
+        sudo apt-get install -y "${missing[@]}"
+    fi
+else
+    echo "Not an apt-based system. Install manually: ${packages[*]}" >&2
+fi
+
+current=$(fzf --version 2> /dev/null | cut -d' ' -f1 || true)
+if [ -z "$current" ] || [ "$(printf '%s\n' "$fzf_min" "$current" | sort -V | head -n1)" != "$fzf_min" ]; then
+    case "$(uname -m)" in
+        x86_64) arch=amd64 ;;
+        aarch64) arch=arm64 ;;
+        *) echo "fzf: unknown architecture $(uname -m), install it manually" >&2; exit 0 ;;
+    esac
+    echo "Installing fzf $fzf_version to ~/.local/bin"
+    mkdir -p "$HOME/.local/bin"
+    curl -fsSL "https://github.com/junegunn/fzf/releases/download/v${fzf_version}/fzf-${fzf_version}-linux_${arch}.tar.gz" \
+        | tar -xz -C "$HOME/.local/bin" fzf
+fi
+{{- if not $wsl }}
+
+# git-credential-libsecret is shipped as source with git; ~/.gitconfig points at it
+libsecret=/usr/share/doc/git/contrib/credential/libsecret
+if [ -f "$libsecret/Makefile" ] && [ ! -x "$libsecret/git-credential-libsecret" ]; then
+    echo "Building git-credential-libsecret"
+    sudo make -C "$libsecret"
+fi
+{{- end }}

@@ -1,0 +1,17 @@
+# USB debug probes and dev kits: give the logged-in user access (uaccess)
+# without sudo. Serial ports also need the dialout group.
+# Installed to /etc/udev/rules.d/ by chezmoi (run_onchange_udev.sh).
+
+# SEGGER J-Link (also the on-board debugger of Nordic DKs)
+SUBSYSTEM=="usb", ATTR{idVendor}=="1366", TAG+="uaccess"
+# Nordic Semiconductor (nRF dongles, PPK2, ...)
+SUBSYSTEM=="usb", ATTR{idVendor}=="1915", TAG+="uaccess"
+# STMicroelectronics ST-LINK
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="374*|3752|3753|3754|3757", TAG+="uaccess"
+# Arm CMSIS-DAP / DAPLink
+SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", TAG+="uaccess"
+
+# Keep ModemManager from probing the serial ports of the probes
+ATTRS{idVendor}=="1366", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="1915", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="0d28", ENV{ID_MM_DEVICE_IGNORE}="1"
