@@ -1,0 +1,11 @@
+# Work hosts and machine-specific settings, not versioned.
+# See config.local.example next to this file.
+Include config.local
+
+# Private, via Tailscale
+Host andreas-ubuntu
+    HostName 100.111.99.113
+    User andreas
+
+Host *
+    AddKeysToAgent yes

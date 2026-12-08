@@ -1,3 +1,4 @@
+{{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
 # ~/.bashrc: executed by bash(1) for non-login shells.
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
@@ -8,7 +9,7 @@ case $- in
       *) return;;
 esac
 
-source ~/common-settings/.git-prompt.sh
+source ~/.bash/git-prompt.sh
 
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
@@ -77,7 +78,7 @@ MAGENTA_PS='\[\e[0;35m\]'
 CYAN_PS='\[\e[1;36m\]'
 DECOLOR_PS='\[\e[0m\]'
 # Set default PS1 to 'user@host:folder> ', edit this to your own liking
-PS1="$CYAN_PS"'\t'"$DECOLOR_PS"'|'"$YELLOW_PS"WSL"$DECOLOR_PS"'|'"$GREEN_PS"'\u'"$DECOLOR_PS"':'"$CYAN_PS"'\w> '"$DECOLOR_PS"
+PS1="$CYAN_PS"'\t'"$DECOLOR_PS"'|'{{ if $wsl }}"$YELLOW_PS"WSL"$DECOLOR_PS"'|'{{ end }}"$GREEN_PS"'\u'"$DECOLOR_PS"':'"$CYAN_PS"'\w> '"$DECOLOR_PS"
 # Add active git branch to PS1, argument to __git_ps1 is formatting (you can change color etc)
 # PS1='$(__my_git_ps1 "\[\e[0;33m\]%s\[\e[0m\]|")'"$PS1"
 GIT_PS1_SHOWDIRTYSTATE=yes
@@ -113,10 +114,12 @@ fi
 alias ll='ls -alF'
 alias la='ls -A'
 alias l='ls -CF'
+{{- if not $wsl }}
 
 # Add an "alert" alias for long running commands.  Use like so:
 #   sleep 10; alert
 alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+{{- end }}
 
 # Alias definitions.
 # You may want to put all your additions into a separate file like
@@ -139,10 +142,10 @@ if ! shopt -oq posix; then
 fi
 
 # Add tab completion for tig
-source ~/common-settings/tig-completion.bash
+source ~/.bash/tig-completion.bash
 
 # Add tab completion for git
-source ~/common-settings/git-completion.bash
+source ~/.bash/git-completion.bash
 
 # Add completion for makefiles
 complete -W "\`grep -oE '^[a-zA-Z0-9_.-]+:([^=]|$)' ?akefile | sed 's/[^a-zA-Z0-9_.-]*$//'\`" make
@@ -184,15 +187,15 @@ function bin() {
 }
 
 # Enable fuzzy keybindings with fzf (for eg. better Ctrl+R history)
-source ~/common-settings/fzf-key-bindings.bash
+source ~/.bash/fzf-key-bindings.bash
 
 # Enable fuzzy completion with fzf
-source ~/common-settings/fzf-completion.bash
+source ~/.bash/fzf-completion.bash
 # Enable fuzzy for vscode
 _fzf_setup_completion path code
 
 # Enable fuzzy git helpers commands
-source ~/common-settings/git_fuzzy.sh
+source ~/.bash/git_fuzzy.sh
 
 export PATH=/home/andreas/.cargo/bin:$PATH
 export PATH=/home/andreas/.local/bin:$PATH
@@ -210,20 +213,24 @@ export GPG_TTY=$(tty)
 ## Do more stuff for FZF?
 ## [ -f ~/.fzf.bash ] && source ~/.fzf.bash
 
+{{ if .sshKeys -}}
 # To get all the SSH keys loaded
-eval "$(keychain --eval --quiet id_ed25519 id_ed25519_kiosk id_rsa_consid)"
+eval "$(keychain --eval --quiet {{ .sshKeys }})"
+{{- end }}
 
 
+{{ if .ncsVersion -}}
 ncs-env() {
-    echo "Using NCS v3.4.2"
+    echo "Using NCS {{ .ncsVersion }}"
     PS1='*NCS*|'"$PS1"
-    eval "$(nrfutil sdk-manager toolchain env --as-script sh --ncs-version v3.4.2)";
-    source ~/work/ncs/sdk-install/v3.4.2/zephyr/zephyr-env.sh
+    eval "$(nrfutil sdk-manager toolchain env --as-script sh --ncs-version {{ .ncsVersion }})";
+    source ~/work/ncs/sdk-install/{{ .ncsVersion }}/zephyr/zephyr-env.sh
 }
+{{- end }}
 
 # # nRF Connect SDK v3.4.2
 # eval "$(nrfutil sdk-manager toolchain env --as-script sh --ncs-version v3.4.2)"
 # source ~/ncs/v3.4.2/zephyr/zephyr-env.sh
 
-
-export PATH="$HOME/opt/rl78-elf/bin:$PATH"
+# Machine-specific additions, not versioned
+[ -f ~/.bashrc.local ] && . ~/.bashrc.local

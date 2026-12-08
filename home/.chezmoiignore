@@ -1,0 +1,10 @@
+{{ if eq .chezmoi.os "windows" }}
+.bashrc
+.profile
+.bash
+.tigrc
+bin
+{{ end }}
+{{ if ne .chezmoi.os "windows" }}
+.wslconfig
+{{ end }}

@@ -1,0 +1,7 @@
+# Copy to ~/.ssh/config.local and fill in. That file is never committed.
+
+# Host work-server
+#     HostName server.example.com
+#     User username
+#     IdentityFile ~/.ssh/id_ed25519_work
+#     IdentitiesOnly yes

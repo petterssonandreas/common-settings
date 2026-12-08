@@ -1,10 +1,21 @@
+{{- $wsl := and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+{{- $email := .privateEmail -}}
+{{- if and (eq .defaultIdentity "work") .workEmail }}{{ $email = .workEmail }}{{ end -}}
 [user]
-    email = andreaspettersson95@gmail.com
-    name = Andreas Pettersson
+    name = {{ .name }}
+    email = {{ $email }}
 
 [core]
+{{- if or (ne .chezmoi.os "linux") $wsl (lookPath "code") }}
     editor = code --wait
+{{- else }}
+    editor = vim
+{{- end }}
+{{- if eq .chezmoi.os "windows" }}
+    autocrlf = true
+{{- else }}
     autocrlf = input
+{{- end }}
     whitespace = cr-at-eol
 
 [diff]
@@ -56,7 +67,22 @@
     line-numbers-right-format = "{np:>4}│"
 
 [credential]
+{{- if eq .chezmoi.os "windows" }}
+    helper = manager
+{{- else if $wsl }}
+    helper = "/mnt/c/Program\\ Files/Git/mingw64/bin/git-credential-manager.exe"
+{{- else }}
     helper = /usr/share/doc/git/contrib/credential/libsecret/git-credential-libsecret
+{{- end }}
+{{- if eq .chezmoi.os "windows" }}
+
+[filter "lfs"]
+    clean = git-lfs clean -- %f
+    smudge = git-lfs smudge -- %f
+    process = git-lfs filter-process
+    required = true
+{{- else }}
 
 [interactive]
     diffFilter = delta --color-only
+{{- end }}
