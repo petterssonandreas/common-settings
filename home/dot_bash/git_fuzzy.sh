@@ -28,7 +28,8 @@ gt() {
     fzf --height 40% --multi
 }
 
-gh() {
+# Not "gh": that would shadow GitHub CLI
+glog() {
   is_in_git_repo &&
     git log --date=short --format="%C(green)%C(bold)%cd %C(auto)%h%d %s (%an)" --graph |
     fzf --height 40% --ansi --no-sort --reverse --multi | grep -o '[a-f0-9]\{7,\}'
@@ -45,5 +46,5 @@ bind '"\C-g\C-f": "$(gf)\e\C-e\er"'
 bind '"\C-g\C-b": "$(gb)\e\C-e\er"'
 bind '"\C-g\C-v": "$(gb_all)\e\C-e\er"'
 bind '"\C-g\C-t": "$(gt)\e\C-e\er"'
-bind '"\C-g\C-h": "$(gh)\e\C-e\er"'
+bind '"\C-g\C-h": "$(glog)\e\C-e\er"'
 bind '"\C-g\C-r": "$(gr)\e\C-e\er"'

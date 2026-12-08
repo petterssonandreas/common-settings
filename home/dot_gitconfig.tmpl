@@ -17,6 +17,9 @@
     autocrlf = input
 {{- end }}
     whitespace = cr-at-eol
+{{- if ne .chezmoi.os "windows" }}
+    pager = delta
+{{- end }}
 
 [diff]
     tool = vscode
@@ -39,9 +42,6 @@
     upstreampush = "!git push --set-upstream origin \"$(git branch --show-current)\""
     lg = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr,%an)%Creset' --abbrev-commit --date=relative
 
-[include]
-    # path = C:/Windows/path/to/delta.gitconfig
-
 [delta "decorations"]
     commit-decoration-style = bold yellow box ul
     file-style = yellow bold normal
@@ -60,7 +60,7 @@
     features = decorations code
     whitespace-error-style = 22 reverse
 
-    syntax-theme = Monokai Extended Mod
+    syntax-theme = Monokai Extended
 
     line-numbers = true
     line-numbers-left-format = "{nm:>4}┊"

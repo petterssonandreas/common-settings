@@ -9,7 +9,8 @@ case $- in
       *) return;;
 esac
 
-source ~/.bash/git-prompt.sh
+# Git prompt (__git_ps1), shipped with git
+source /usr/lib/git-core/git-sh-prompt
 
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
@@ -53,12 +54,12 @@ esac
 
 if [ -n "$force_color_prompt" ]; then
     if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
-	# We have color support; assume it's compliant with Ecma-48
-	# (ISO/IEC-6429). (Lack of such support is extremely rare, and such
-	# a case would tend to support setf rather than setaf.)
-	color_prompt=yes
+        # We have color support; assume it's compliant with Ecma-48
+        # (ISO/IEC-6429). (Lack of such support is extremely rare, and such
+        # a case would tend to support setf rather than setaf.)
+        color_prompt=yes
     else
-	color_prompt=
+        color_prompt=
     fi
 fi
 
@@ -141,42 +142,19 @@ if ! shopt -oq posix; then
   fi
 fi
 
-# Add tab completion for tig
-source ~/.bash/tig-completion.bash
-
-# Add tab completion for git
-source ~/.bash/git-completion.bash
-
 # Add completion for makefiles
 complete -W "\`grep -oE '^[a-zA-Z0-9_.-]+:([^=]|$)' ?akefile | sed 's/[^a-zA-Z0-9_.-]*$//'\`" make
 
-# Git aliases
+# Git aliases (diffs are paged through delta via core.pager in gitconfig)
 alias gs='git status'
-alias gd='mydeltagitdiff'
-alias gds='mydeltagitdiff --staged'
-alias gdo='mydeltagitdiff origin/$(git branch --show-current)'
+alias gd='git diff'
+alias gds='git diff --staged'
+alias gdo='git diff origin/$(git branch --show-current)'
 
 alias gdo-files='git --no-pager diff --name-only origin/$(git branch --show-current)'
 alias gdo-status='git --no-pager diff --name-status origin/$(git branch --show-current)'
 
 export DELTA_PAGER="less"
-
-mydeltagitdiff() {
-    if ! $(git rev-parse 2> /dev/null); then
-        echo "Not in git repository"
-        return 1
-    fi
-    if [[ -z $(git diff $*) ]]; then
-        echo "No changes"
-        return 0
-    fi
-    if [ $# -gt 0 ]; then
-        git diff --color=always $* | delta
-    else
-        git diff --color=always | delta
-    fi
-    return 0
-}
 
 function hex() {
   python3 -c "print(hex($*))"
@@ -186,19 +164,17 @@ function bin() {
   python3 -c "print(bin($*))"
 }
 
-# Enable fuzzy keybindings with fzf (for eg. better Ctrl+R history)
-source ~/.bash/fzf-key-bindings.bash
-
-# Enable fuzzy completion with fzf
-source ~/.bash/fzf-completion.bash
-# Enable fuzzy for vscode
-_fzf_setup_completion path code
+# fzf key bindings (e.g. better Ctrl+R history) and fuzzy completion
+if command -v fzf > /dev/null; then
+    eval "$(fzf --bash)"
+    # Enable fuzzy path completion for vscode
+    _fzf_setup_completion path code
+fi
 
 # Enable fuzzy git helpers commands
 source ~/.bash/git_fuzzy.sh
 
-export PATH=/home/andreas/.cargo/bin:$PATH
-export PATH=/home/andreas/.local/bin:$PATH
+[ -d "$HOME/.cargo/bin" ] && export PATH="$HOME/.cargo/bin:$PATH"
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
@@ -207,17 +183,10 @@ export NVM_DIR="$HOME/.nvm"
 # After each command, append to the history file and reread it
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -c; history -r"
 
-# Enable GPG signing
-export GPG_TTY=$(tty)
-
-## Do more stuff for FZF?
-## [ -f ~/.fzf.bash ] && source ~/.fzf.bash
-
 {{ if .sshKeys -}}
 # To get all the SSH keys loaded
 eval "$(keychain --eval --quiet {{ .sshKeys }})"
 {{- end }}
-
 
 {{ if .ncsVersion -}}
 ncs-env() {
@@ -227,10 +196,6 @@ ncs-env() {
     source ~/work/ncs/sdk-install/{{ .ncsVersion }}/zephyr/zephyr-env.sh
 }
 {{- end }}
-
-# # nRF Connect SDK v3.4.2
-# eval "$(nrfutil sdk-manager toolchain env --as-script sh --ncs-version v3.4.2)"
-# source ~/ncs/v3.4.2/zephyr/zephyr-env.sh
 
 # Machine-specific additions, not versioned
 [ -f ~/.bashrc.local ] && . ~/.bashrc.local
